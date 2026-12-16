@@ -557,7 +557,7 @@
       <div class="top-controls">
         <div class="currency-box">
           <label for="currencyInput">Moneda</label>
-          <input id="currencyInput" type="text" maxlength="6" value="$" aria-label="Símbolo de moneda" />
+          <input id="currencyInput" type="text" maxlength="6" value="L " aria-label="Símbolo de moneda" />
         </div>
         <div class="sync-badge" id="syncBadge">
           <span class="dot" id="syncDot"></span>
@@ -577,7 +577,7 @@
     <div class="kpis">
       <div class="kpi-card">
         <div class="kpi-label">Total vendido</div>
-        <div class="kpi-value" id="topTotalVendido">$0.00</div>
+        <div class="kpi-value" id="topTotalVendido">L 0.00</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Total cant. vendida</div>
@@ -666,7 +666,7 @@
               <td class="num" id="footTotalStock">0</td>
               <td></td>
               <td></td>
-              <td class="num" id="footTotalVendido">$0.00</td>
+              <td class="num" id="footTotalVendido">L 0.00</td>
               <td colspan="2"></td>
             </tr>
           </tfoot>
@@ -776,7 +776,7 @@
     const EMBEDDED_ROOM_ID = "inventario-principal";
 
     const DEFAULT_STATE = {
-      currency: "$",
+      currency: "L ",
       categories: ["Ropa", "Accesorios"],
       selectedCategory: "ALL",
       selectedStatus: "ALL",
@@ -806,7 +806,7 @@
     function normalizeState(parsed) {
       if (!parsed || typeof parsed !== "object") return cloneDefault();
       return {
-        currency: typeof parsed.currency === "string" && parsed.currency.trim() ? parsed.currency : "$",
+        currency: typeof parsed.currency === "string" && parsed.currency.trim() ? parsed.currency : "L ",
         categories: Array.isArray(parsed.categories) ? parsed.categories : ["Ropa", "Accesorios"],
         selectedCategory: parsed.selectedCategory || "ALL",
         selectedStatus: parsed.selectedStatus || "ALL",
@@ -844,7 +844,11 @@
           });
         } catch (err) {
           console.error("Error sincronizando con Firestore:", err);
-          setSyncStatus(false, "Error al sincronizar en nube");
+          const reason = err && err.code ? ` (${err.code})` : "";
+          setSyncStatus(false, "Sin conexión en la nube" + reason);
+          if (err && err.code === "permission-denied") {
+            document.getElementById("sharedNoticeText").innerHTML = `<strong>Permiso denegado en Firebase Firestore:</strong> Abre Firebase Console → Firestore → pestaña <strong>Reglas</strong> y asegúrate de tener permitido <code>allow read, write: if true;</code>.`;
+          }
         }
       }
     }
@@ -926,7 +930,14 @@
         isApplyingRemote = false;
       }, (err) => {
         console.error("Error de snapshot:", err);
-        setSyncStatus(false, "Sin conexión en la nube");
+        const reason = err && err.code ? ` (${err.code})` : "";
+        setSyncStatus(false, "Sin conexión en la nube" + reason);
+        const bannerText = document.getElementById("sharedNoticeText");
+        if (err && err.code === "permission-denied") {
+          bannerText.innerHTML = `<strong>Permiso denegado en Firebase Firestore:</strong> Revisa la pestaña <strong>Reglas</strong> de tu base de datos en Firebase Console para permitir lectura y escritura (<code>allow read, write: if true;</code>) y pulsa <strong>Publicar</strong>.`;
+        } else {
+          bannerText.innerHTML = `<strong>Error de conexión con Firebase${reason}:</strong> ${escapeHtml(err && err.message ? err.message : "Verifica tu conexión y las reglas de Firestore.")}`;
+        }
       });
     }
 
@@ -967,7 +978,7 @@
     }
 
     function formatMoney(amount) {
-      const cur = state.currency || "$";
+      const cur = state.currency || "L ";
       const val = Number(amount) || 0;
       return `${cur}${val.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     }
