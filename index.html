@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de inventario y ventas</title>
+  <style>
+    :root {
+      --bg: #f6f8f7;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f3;
+      --text: #16201c;
+      --muted: #5a6962;
+      --border: #dce4e0;
+      --primary: #0f6b53;
+      --primary-hover: #0b523f;
+      --primary-soft: #e6f3ef;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --warn: #92400e;
+      --warn-soft: #fffbeb;
+      --neutral-soft: #eef2f0;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 35, 25, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 20px 14px 48px;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .currency-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .currency-box label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .currency-box input {
+      width: 64px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-size: 0.92rem;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      box-shadow: var(--shadow);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #d97706;
+    }
+
+    .dot.live {
+      background: #16a34a;
+    }
+
+    .banner-warn {
+      background: var(--warn-soft);
+      border: 1px solid #fcd34d;
+      color: var(--warn);
+      padding: 11px 14px;
+      border-radius: var(--radius);
+      font-size: 0.88rem;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .banner-warn.live {
+      background: var(--primary-soft);
+      border-color: #99d5c4;
+      color: var(--primary);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.1rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 2fr 1.3fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 860px) {
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .form-grid .btn-primary {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 107, 83, 0.12);
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 9px 13px;
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--surface-alt);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm {
+      padding: 6px 9px;
+      font-size: 0.8rem;
+      border-radius: 7px;
+    }
+
+    .btn-sell {
+      background: var(--primary-soft);
+      border-color: #99d5c4;
+      color: var(--primary);
+    }
+
+    .btn-sell:hover:not(:disabled) {
+      background: #d2ece4;
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fee2e2;
+    }
+
+    .cat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .cat-row input {
+      max-width: 240px;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-group-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--neutral-soft);
+      border: 1px solid transparent;
+      color: var(--text);
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .chip .del-cat {
+      border: none;
+      background: transparent;
+      color: inherit;
+      padding: 0 2px;
+      font-size: 0.95rem;
+      line-height: 1;
+      opacity: 0.75;
+    }
+
+    .chip .del-cat:hover {
+      opacity: 1;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .search-box {
+      flex: 1 1 260px;
+      max-width: 420px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+    }
+
+    th, td {
+      padding: 10px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      background: var(--surface-alt);
+      font-weight: 700;
+    }
+
+    tfoot td {
+      background: var(--surface-alt);
+      font-weight: 700;
+      border-top: 2px solid var(--border);
+    }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .center {
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-vendido {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge-sin {
+      background: var(--neutral-soft);
+      color: #475569;
+    }
+
+    .badge-agotado {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge-low {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid #fde68a;
+      margin-left: 4px;
+    }
+
+    .sell-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .sell-qty {
+      width: 58px !important;
+      padding: 5px 6px !important;
+      text-align: center;
+      font-size: 0.82rem !important;
+    }
+
+    .action-btns {
+      display: inline-flex;
+      gap: 5px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .history-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      margin-bottom: 8px;
+      background: var(--surface-alt);
+      font-size: 0.86rem;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 12px;
+      font-size: 0.9rem;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 20, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+
+    .modal h3 {
+      margin: 0 0 12px;
+      font-size: 1.1rem;
+    }
+
+    .modal-fields {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .help-text {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+  </style>
+  <meta name="theme-color" content="#0f6b53" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Inventario" />
+  <link rel="manifest" href="manifest.json" />
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div>
+        <h1>Control de inventario y ventas</h1>
+        <p class="subtitle">Inventario compartido: todos los que lo abren ven los mismos datos al instante.</p>
+      </div>
+      <div class="top-controls">
+        <div class="currency-box">
+          <label for="currencyInput">Moneda</label>
+          <input id="currencyInput" type="text" maxlength="6" value="$" aria-label="Símbolo de moneda" />
+        </div>
+        <div class="sync-badge" id="syncBadge">
+          <span class="dot" id="syncDot"></span>
+          <span id="syncText">Modo local (sin nube configurada)</span>
+        </div>
+        <button type="button" class="btn-sm" id="openCloudModalBtn">Configurar nube (multiusuario)</button>
+      </div>
+    </div>
+
+    <div class="banner-warn" id="sharedNotice">
+      <span id="sharedNoticeText">
+        <strong>Modo local activo:</strong> Los datos se guardan en este navegador. Para que varias personas entren desde distintos celulares con un mismo enlace en tiempo real, haz clic en <strong>Configurar nube (multiusuario)</strong> y pega tu configuración de Firebase Firestore.
+      </span>
+    </div>
+
+    <!-- Totales superiores -->
+    <div class="kpis">
+      <div class="kpi-card">
+        <div class="kpi-label">Total vendido</div>
+        <div class="kpi-value" id="topTotalVendido">$0.00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total cant. vendida</div>
+        <div class="kpi-value" id="topTotalCant">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Stock restante total</div>
+        <div class="kpi-value" id="topTotalStock">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Artículos con stock bajo (&le; 2)</div>
+        <div class="kpi-value" id="topLowStock">0</div>
+      </div>
+    </div>
+
+    <!-- Nuevo artículo -->
+    <section class="card">
+      <h2>Nuevo artículo</h2>
+      <form id="addItemForm" class="form-grid">
+        <div class="field">
+          <label for="itemName">Artículo</label>
+          <input id="itemName" type="text" placeholder="Ej. camiseta" required />
+        </div>
+        <div class="field">
+          <label for="itemCategory">Categoría</label>
+          <select id="itemCategory"></select>
+        </div>
+        <div class="field">
+          <label for="itemInitial">Cant. inicial</label>
+          <input id="itemInitial" type="number" min="0" step="1" value="10" required />
+        </div>
+        <div class="field">
+          <label for="itemPrice">Precio unitario</label>
+          <input id="itemPrice" type="number" min="0" step="any" value="100" required />
+        </div>
+        <button type="submit" class="btn-primary">Agregar</button>
+      </form>
+    </section>
+
+    <!-- Categorías y filtros -->
+    <section class="card">
+      <h2>Categorías</h2>
+      <div class="cat-row">
+        <input id="newCategoryInput" type="text" placeholder="Nueva categoría" />
+        <button type="button" id="createCategoryBtn">Crear categoría</button>
+      </div>
+      <div class="filter-bar" id="categoryFilterBar" style="margin-bottom: 10px;"></div>
+      <div class="filter-bar" id="statusFilterBar">
+        <span class="filter-group-label">Estado:</span>
+        <button type="button" class="chip active" data-status="ALL">Todos</button>
+        <button type="button" class="chip" data-status="Vendido">Vendido</button>
+        <button type="button" class="chip" data-status="Sin ventas">Sin ventas</button>
+        <button type="button" class="chip" data-status="Agotado">Agotado</button>
+        <button type="button" class="chip" data-status="Stock bajo">Stock bajo (&le; 2)</button>
+      </div>
+    </section>
+
+    <!-- Tabla principal de inventario y ventas -->
+    <section class="card">
+      <div class="toolbar">
+        <input id="searchInput" class="search-box" type="text" placeholder="Buscar artículo" />
+        <button type="button" id="resetDemoBtn" class="btn-sm">Restaurar datos iniciales</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>N°</th>
+              <th>Artículo</th>
+              <th>Categoría</th>
+              <th class="num">Cant. inicial</th>
+              <th class="num">Cant. vendida</th>
+              <th class="num">Stock restante</th>
+              <th class="num">Precio unitario</th>
+              <th>Estado</th>
+              <th class="num">Subtotal vendido</th>
+              <th class="center">Vender</th>
+              <th class="center">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryBody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4">Totales</td>
+              <td class="num" id="footTotalCant">0</td>
+              <td class="num" id="footTotalStock">0</td>
+              <td></td>
+              <td></td>
+              <td class="num" id="footTotalVendido">$0.00</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- Ventas por categoría + Historial de ventas -->
+    <div class="two-col">
+      <section class="card">
+        <h2>Ventas por categoría</h2>
+        <div class="table-wrap">
+          <table style="min-width: 360px;">
+            <thead>
+              <tr>
+                <th>Categoría</th>
+                <th class="num">Unidades vendidas</th>
+                <th class="num">Total vendido</th>
+              </tr>
+            </thead>
+            <tbody id="salesByCategoryBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Historial de ventas</h2>
+        <div id="salesHistoryList"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal editar artículo -->
+  <div class="modal-backdrop" id="editModalBackdrop" aria-hidden="true">
+    <div class="modal">
+      <h3>Editar artículo</h3>
+      <form id="editItemForm">
+        <input type="hidden" id="editItemId" />
+        <div class="modal-fields">
+          <div class="field">
+            <label for="editName">Artículo</label>
+            <input id="editName" type="text" required />
+          </div>
+          <div class="field">
+            <label for="editCategory">Categoría</label>
+            <select id="editCategory"></select>
+          </div>
+          <div class="field">
+            <label for="editInitial">Cant. inicial</label>
+            <input id="editInitial" type="number" min="0" step="1" required />
+          </div>
+          <div class="field">
+            <label for="editPrice">Precio unitario</label>
+            <input id="editPrice" type="number" min="0" step="any" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelEditBtn">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal configurar nube Firebase -->
+  <div class="modal-backdrop" id="cloudModalBackdrop" aria-hidden="true">
+    <div class="modal">
+      <h3>Sincronización en la nube (Firebase Firestore)</h3>
+      <form id="cloudConfigForm">
+        <div class="modal-fields">
+          <div class="field">
+            <label for="cloudRoomId">Código / Sala compartida</label>
+            <input id="cloudRoomId" type="text" value="inventario-principal" required />
+            <div class="help-text">Todos los usuarios que usen la misma sala y configuración verán los mismos datos.</div>
+          </div>
+          <div class="field">
+            <label for="cloudConfigJson">Firebase Config (JSON o objeto)</label>
+            <textarea id="cloudConfigJson" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-danger btn-sm" id="clearCloudBtn">Desconectar nube</button>
+          <button type="button" id="cancelCloudBtn">Cerrar</button>
+          <button type="submit" class="btn-primary">Conectar y sincronizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const STORAGE_KEY = "control_inventario_ventas_v1";
+    const CLOUD_SETTINGS_KEY = "control_inventario_cloud_v1";
+
+    // Puedes pegar aquí tu firebaseConfig para que funcione automáticamente al subir este archivo a un hosting
+    const EMBEDDED_FIREBASE_CONFIG = null;
+    const EMBEDDED_ROOM_ID = "inventario-principal";
+
+    const DEFAULT_STATE = {
+      currency: "$",
+      categories: ["Ropa", "Accesorios"],
+      selectedCategory: "ALL",
+      selectedStatus: "ALL",
+      searchQuery: "",
+      items: [
+        { id: "item-1", name: "calcetines", category: "Ropa", initialQty: 5, soldQty: 2, unitPrice: 50 },
+        { id: "item-2", name: "camiseta", category: "Ropa", initialQty: 10, soldQty: 3, unitPrice: 100 },
+        { id: "item-3", name: "gorra", category: "Accesorios", initialQty: 5, soldQty: 1, unitPrice: 80 }
+      ],
+      salesHistory: [
+        { id: "sale-seed-1", itemId: "item-1", itemName: "calcetines", qty: 2, unitPrice: 50, subtotal: 100, timestamp: "Registro inicial (Excel)" },
+        { id: "sale-seed-2", itemId: "item-2", itemName: "camiseta", qty: 3, unitPrice: 100, subtotal: 300, timestamp: "Registro inicial (Excel)" },
+        { id: "sale-seed-3", itemId: "item-3", itemName: "gorra", qty: 1, unitPrice: 80, subtotal: 80, timestamp: "Registro inicial (Excel)" }
+      ]
+    };
+
+    let state = loadLocalState();
+    let firestoreDb = null;
+    let firestoreDocRef = null;
+    let unsubscribeSnapshot = null;
+    let isApplyingRemote = false;
+
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function normalizeState(parsed) {
+      if (!parsed || typeof parsed !== "object") return cloneDefault();
+      return {
+        currency: typeof parsed.currency === "string" && parsed.currency.trim() ? parsed.currency : "$",
+        categories: Array.isArray(parsed.categories) ? parsed.categories : ["Ropa", "Accesorios"],
+        selectedCategory: parsed.selectedCategory || "ALL",
+        selectedStatus: parsed.selectedStatus || "ALL",
+        searchQuery: parsed.searchQuery || "",
+        items: Array.isArray(parsed.items) ? parsed.items : cloneDefault().items,
+        salesHistory: Array.isArray(parsed.salesHistory) ? parsed.salesHistory : []
+      };
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefault();
+        return normalizeState(JSON.parse(raw));
+      } catch (e) {
+        return cloneDefault();
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Error guardando en localStorage:", e);
+      }
+    }
+
+    async function persistState() {
+      saveLocalState();
+      if (!isApplyingRemote && firestoreDocRef) {
+        try {
+          await setDoc(firestoreDocRef, {
+            ...state,
+            updatedAt: Date.now()
+          });
+        } catch (err) {
+          console.error("Error sincronizando con Firestore:", err);
+          setSyncStatus(false, "Error al sincronizar en nube");
+        }
+      }
+    }
+
+    function setSyncStatus(isLive, label) {
+      const dot = document.getElementById("syncDot");
+      const text = document.getElementById("syncText");
+      const banner = document.getElementById("sharedNotice");
+      const bannerText = document.getElementById("sharedNoticeText");
+
+      dot.classList.toggle("live", Boolean(isLive));
+      text.textContent = label;
+
+      if (isLive) {
+        banner.classList.add("live");
+        bannerText.innerHTML = `<strong>Sincronización en tiempo real activa:</strong> Todos los dispositivos conectados a esta sala ven y actualizan los mismos datos al instante.`;
+      } else {
+        banner.classList.remove("live");
+        bannerText.innerHTML = `<strong>Modo local activo:</strong> Los datos se guardan en este navegador. Para que varias personas entren desde distintos celulares con un mismo enlace en tiempo real, haz clic en <strong>Configurar nube (multiusuario)</strong> y pega tu configuración de Firebase Firestore.`;
+      }
+    }
+
+    function parseFirebaseConfig(rawInput) {
+      if (!rawInput) return null;
+      if (typeof rawInput === "object") return rawInput;
+      const trimmed = rawInput.trim();
+      if (!trimmed) return null;
+      // Permite JSON válido o un objeto JS simple pegado desde la consola de Firebase
+      try {
+        return JSON.parse(trimmed);
+      } catch (_) {
+        const jsonLike = trimmed
+          .replace(/(\w+)\s*:/g, '"$1":')
+          .replace(/'/g, '"');
+        return JSON.parse(jsonLike);
+      }
+    }
+
+    function loadCloudSettings() {
+      if (EMBEDDED_FIREBASE_CONFIG && EMBEDDED_FIREBASE_CONFIG.projectId) {
+        return { config: EMBEDDED_FIREBASE_CONFIG, roomId: EMBEDDED_ROOM_ID || "inventario-principal" };
+      }
+      try {
+        const raw = localStorage.getItem(CLOUD_SETTINGS_KEY);
+        if (!raw) return null;
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function connectFirestore(config, roomId) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      const appName = "invApp_" + (config.projectId || "default") + "_" + roomId;
+      const app = initializeApp(config, appName);
+      firestoreDb = getFirestore(app);
+      firestoreDocRef = doc(firestoreDb, "shared_inventories", roomId);
+
+      setSyncStatus(true, `En vivo (${roomId})`);
+
+      unsubscribeSnapshot = onSnapshot(firestoreDocRef, async (snap) => {
+        if (!snap.exists()) {
+          await setDoc(firestoreDocRef, { ...state, updatedAt: Date.now() });
+          return;
+        }
+        isApplyingRemote = true;
+        state = normalizeState(snap.data());
+        if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(err => console.warn("SW error:", err));
+      });
+    }
+
+    renderAll(false);
+        isApplyingRemote = false;
+      }, (err) => {
+        console.error("Error de snapshot:", err);
+        setSyncStatus(false, "Sin conexión en la nube");
+      });
+    }
+
+    function disconnectFirestore() {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      firestoreDb = null;
+      firestoreDocRef = null;
+      localStorage.removeItem(CLOUD_SETTINGS_KEY);
+      setSyncStatus(false, "Modo local (sin nube configurada)");
+    }
+
+    function getStockRemaining(item) {
+      const init = Number(item.initialQty) || 0;
+      const sold = Number(item.soldQty) || 0;
+      return Math.max(0, init - sold);
+    }
+
+    function getSubtotalSold(item) {
+      const sold = Number(item.soldQty) || 0;
+      const price = Number(item.unitPrice) || 0;
+      return sold * price;
+    }
+
+    function getStatus(item) {
+      const stock = getStockRemaining(item);
+      const sold = Number(item.soldQty) || 0;
+      if (stock <= 0) return "Agotado";
+      if (sold > 0) return "Vendido";
+      return "Sin ventas";
+    }
+
+    function isLowStock(item) {
+      const stock = getStockRemaining(item);
+      return stock > 0 && stock <= 2;
+    }
+
+    function formatMoney(amount) {
+      const cur = state.currency || "$";
+      const val = Number(amount) || 0;
+      return `${cur}${val.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function renderCategorySelects() {
+      const addSelect = document.getElementById("itemCategory");
+      const editSelect = document.getElementById("editCategory");
+      const optionsHtml = [
+        `<option value="Sin categoría">Sin categoría</option>`,
+        ...state.categories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
+      ].join("");
+
+      const prevAdd = addSelect.value;
+      const prevEdit = editSelect.value;
+      addSelect.innerHTML = optionsHtml;
+      editSelect.innerHTML = optionsHtml;
+
+      if ([...addSelect.options].some(o => o.value === prevAdd)) addSelect.value = prevAdd;
+      if ([...editSelect.options].some(o => o.value === prevEdit)) editSelect.value = prevEdit;
+    }
+
+    function renderCategoryFilters() {
+      const bar = document.getElementById("categoryFilterBar");
+      const allCats = ["ALL", "Sin categoría", ...state.categories];
+      bar.innerHTML = `<span class="filter-group-label">Categoría:</span>` + allCats.map(cat => {
+        const label = cat === "ALL" ? "Todas" : cat;
+        const activeClass = state.selectedCategory === cat ? "active" : "";
+        const canDelete = cat !== "ALL" && cat !== "Sin categoría";
+        return `
+          <button type="button" class="chip ${activeClass}" data-cat="${escapeHtml(cat)}">
+            <span>${escapeHtml(label)}</span>
+            ${canDelete ? `<span class="del-cat" data-del-cat="${escapeHtml(cat)}" title="Eliminar categoría">&times;</span>` : ""}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderStatusFilters() {
+      document.querySelectorAll("#statusFilterBar .chip").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.status === state.selectedStatus);
+      });
+    }
+
+    function matchesFilters(item) {
+      if (state.selectedCategory !== "ALL") {
+        const itemCat = item.category || "Sin categoría";
+        if (itemCat !== state.selectedCategory) return false;
+      }
+
+      if (state.selectedStatus !== "ALL") {
+        const st = getStatus(item);
+        if (state.selectedStatus === "Stock bajo") {
+          if (!isLowStock(item)) return false;
+        } else if (st !== state.selectedStatus) {
+          return false;
+        }
+      }
+
+      if (state.searchQuery.trim()) {
+        const q = state.searchQuery.trim().toLowerCase();
+        if (!String(item.name || "").toLowerCase().includes(q)) return false;
+      }
+
+      return true;
+    }
+
+    function renderAll(shouldPersist = true) {
+      document.getElementById("currencyInput").value = state.currency;
+      const searchEl = document.getElementById("searchInput");
+      if (document.activeElement !== searchEl) {
+        searchEl.value = state.searchQuery;
+      }
+
+      renderCategorySelects();
+      renderCategoryFilters();
+      renderStatusFilters();
+
+      const globalSoldQty = state.items.reduce((acc, it) => acc + (Number(it.soldQty) || 0), 0);
+      const globalSoldAmount = state.items.reduce((acc, it) => acc + getSubtotalSold(it), 0);
+      const globalStock = state.items.reduce((acc, it) => acc + getStockRemaining(it), 0);
+      const globalLowStock = state.items.filter(isLowStock).length;
+
+      document.getElementById("topTotalVendido").textContent = formatMoney(globalSoldAmount);
+      document.getElementById("topTotalCant").textContent = globalSoldQty;
+      document.getElementById("topTotalStock").textContent = globalStock;
+      document.getElementById("topLowStock").textContent = globalLowStock;
+
+      const filtered = state.items.filter(matchesFilters);
+      const tbody = document.getElementById("inventoryBody");
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="empty-msg">No hay artículos que coincidan con el filtro o búsqueda.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map((item, idx) => {
+          const stock = getStockRemaining(item);
+          const subtotal = getSubtotalSold(item);
+          const status = getStatus(item);
+          const low = isLowStock(item);
+
+          let statusBadgeClass = "badge-sin";
+          if (status === "Vendido") statusBadgeClass = "badge-vendido";
+          if (status === "Agotado") statusBadgeClass = "badge-agotado";
+
+          const maxSell = Math.max(0, stock);
+          const defaultSellQty = maxSell > 0 ? 1 : 0;
+
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(item.name)}</strong></td>
+              <td>${escapeHtml(item.category || "Sin categoría")}</td>
+              <td class="num">${Number(item.initialQty) || 0}</td>
+              <td class="num">${Number(item.soldQty) || 0}</td>
+              <td class="num"><strong>${stock}</strong></td>
+              <td class="num">${formatMoney(item.unitPrice)}</td>
+              <td>
+                <span class="badge ${statusBadgeClass}">${status}</span>
+                ${low ? `<span class="badge badge-low">Stock bajo</span>` : ""}
+              </td>
+              <td class="num"><strong>${formatMoney(subtotal)}</strong></td>
+              <td class="center">
+                <div class="sell-controls">
+                  <input
+                    type="number"
+                    class="sell-qty"
+                    min="1"
+                    max="${maxSell}"
+                    value="${defaultSellQty}"
+                    ${maxSell === 0 ? "disabled" : ""}
+                    aria-label="Cantidad a vender de ${escapeHtml(item.name)}"
+                    data-sell-qty-for="${item.id}"
+                  />
+                  <button
+                    type="button"
+                    class="btn-sm btn-sell"
+                    ${maxSell === 0 ? "disabled" : ""}
+                    onclick="handleSell('${item.id}')"
+                  >Vender</button>
+                </div>
+              </td>
+              <td class="center">
+                <div class="action-btns">
+                  <button type="button" class="btn-sm" onclick="openEditModal('${item.id}')">Editar</button>
+                  <button type="button" class="btn-sm btn-danger" onclick="deleteItem('${item.id}')">Eliminar</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      const visCant = filtered.reduce((acc, it) => acc + (Number(it.soldQty) || 0), 0);
+      const visStock = filtered.reduce((acc, it) => acc + getStockRemaining(it), 0);
+      const visSubtotal = filtered.reduce((acc, it) => acc + getSubtotalSold(it), 0);
+
+      document.getElementById("footTotalCant").textContent = visCant;
+      document.getElementById("footTotalStock").textContent = visStock;
+      document.getElementById("footTotalVendido").textContent = formatMoney(visSubtotal);
+
+      renderSalesByCategory();
+      renderSalesHistory();
+
+      if (shouldPersist) {
+        persistState();
+      } else {
+        saveLocalState();
+      }
+    }
+
+    function renderSalesByCategory() {
+      const catNames = ["Sin categoría", ...state.categories];
+      state.items.forEach(it => {
+        const c = it.category || "Sin categoría";
+        if (!catNames.includes(c)) catNames.push(c);
+      });
+
+      const body = document.getElementById("salesByCategoryBody");
+      body.innerHTML = catNames.map(cat => {
+        const matching = state.items.filter(it => (it.category || "Sin categoría") === cat);
+        const units = matching.reduce((acc, it) => acc + (Number(it.soldQty) || 0), 0);
+        const total = matching.reduce((acc, it) => acc + getSubtotalSold(it), 0);
+        return `
+          <tr>
+            <td>${escapeHtml(cat)}</td>
+            <td class="num">${units}</td>
+            <td class="num">${formatMoney(total)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderSalesHistory() {
+      const container = document.getElementById("salesHistoryList");
+      if (!state.salesHistory.length) {
+        container.innerHTML = `<div class="empty-msg">Aún no hay ventas registradas.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.salesHistory.map(sale => `
+        <div class="history-item">
+          <div>
+            <div><strong>${escapeHtml(sale.itemName)}</strong> &times; ${sale.qty} = <strong>${formatMoney(sale.subtotal)}</strong></div>
+            <div class="history-meta">${escapeHtml(sale.timestamp)}</div>
+          </div>
+          <button type="button" class="btn-sm" onclick="undoSale('${sale.id}')">Deshacer</button>
+        </div>
+      `).join("");
+    }
+
+    window.handleSell = function(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      const qtyInput = document.querySelector(`input[data-sell-qty-for="${itemId}"]`);
+      const qty = parseInt(qtyInput ? qtyInput.value : "1", 10);
+      const stock = getStockRemaining(item);
+
+      if (!Number.isFinite(qty) || qty <= 0) {
+        alert("Ingresa una cantidad válida mayor a 0.");
+        return;
+      }
+
+      if (qty > stock) {
+        alert(`No hay suficiente stock. Disponible: ${stock} unidad(es).`);
+        return;
+      }
+
+      item.soldQty = (Number(item.soldQty) || 0) + qty;
+      const subtotal = qty * (Number(item.unitPrice) || 0);
+
+      state.salesHistory.unshift({
+        id: "sale-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        itemId: item.id,
+        itemName: item.name,
+        qty,
+        unitPrice: Number(item.unitPrice) || 0,
+        subtotal,
+        timestamp: new Date().toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })
+      });
+
+      renderAll();
+    };
+
+    window.undoSale = function(saleId) {
+      const idx = state.salesHistory.findIndex(s => s.id === saleId);
+      if (idx === -1) return;
+
+      const sale = state.salesHistory[idx];
+      const item = state.items.find(i => i.id === sale.itemId);
+      if (item) {
+        item.soldQty = Math.max(0, (Number(item.soldQty) || 0) - (Number(sale.qty) || 0));
+      }
+
+      state.salesHistory.splice(idx, 1);
+      renderAll();
+    };
+
+    window.deleteItem = function(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      if (!confirm(`¿Eliminar "${item.name}" del inventario?`)) return;
+
+      state.items = state.items.filter(i => i.id !== itemId);
+      renderAll();
+    };
+
+    window.openEditModal = function(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      renderCategorySelects();
+      document.getElementById("editItemId").value = item.id;
+      document.getElementById("editName").value = item.name;
+      document.getElementById("editCategory").value = item.category || "Sin categoría";
+      document.getElementById("editInitial").value = item.initialQty;
+      document.getElementById("editPrice").value = item.unitPrice;
+      document.getElementById("editModalBackdrop").classList.add("open");
+    };
+
+    function closeEditModal() {
+      document.getElementById("editModalBackdrop").classList.remove("open");
+    }
+
+    document.getElementById("cancelEditBtn").addEventListener("click", closeEditModal);
+    document.getElementById("editModalBackdrop").addEventListener("click", e => {
+      if (e.target.id === "editModalBackdrop") closeEditModal();
+    });
+
+    document.getElementById("editItemForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const id = document.getElementById("editItemId").value;
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+
+      const name = document.getElementById("editName").value.trim();
+      const category = document.getElementById("editCategory").value || "Sin categoría";
+      const initialQty = Math.max(0, parseInt(document.getElementById("editInitial").value, 10) || 0);
+      const unitPrice = Math.max(0, parseFloat(document.getElementById("editPrice").value) || 0);
+
+      if (!name) return;
+
+      item.name = name;
+      item.category = category;
+      item.initialQty = initialQty;
+      if (Number(item.soldQty) > initialQty) {
+        item.soldQty = initialQty;
+      }
+      item.unitPrice = unitPrice;
+
+      closeEditModal();
+      renderAll();
+    });
+
+    // Cloud config modal
+    const cloudBackdrop = document.getElementById("cloudModalBackdrop");
+    document.getElementById("openCloudModalBtn").addEventListener("click", () => {
+      const saved = loadCloudSettings();
+      if (saved) {
+        document.getElementById("cloudRoomId").value = saved.roomId || "inventario-principal";
+        document.getElementById("cloudConfigJson").value = JSON.stringify(saved.config, null, 2);
+      }
+      cloudBackdrop.classList.add("open");
+    });
+
+    document.getElementById("cancelCloudBtn").addEventListener("click", () => {
+      cloudBackdrop.classList.remove("open");
+    });
+
+    cloudBackdrop.addEventListener("click", e => {
+      if (e.target.id === "cloudModalBackdrop") cloudBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("clearCloudBtn").addEventListener("click", () => {
+      disconnectFirestore();
+      cloudBackdrop.classList.remove("open");
+    });
+
+    document.getElementById("cloudConfigForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const roomId = (document.getElementById("cloudRoomId").value || "inventario-principal").trim();
+      const rawCfg = document.getElementById("cloudConfigJson").value;
+      try {
+        const parsedCfg = parseFirebaseConfig(rawCfg);
+        if (!parsedCfg || !parsedCfg.projectId) {
+          alert("Ingresa una configuración válida de Firebase que incluya al menos projectId.");
+          return;
+        }
+        localStorage.setItem(CLOUD_SETTINGS_KEY, JSON.stringify({ config: parsedCfg, roomId }));
+        await connectFirestore(parsedCfg, roomId);
+        cloudBackdrop.classList.remove("open");
+      } catch (err) {
+        alert("No se pudo leer la configuración de Firebase. Revisa el formato JSON.");
+      }
+    });
+
+    document.getElementById("addItemForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const name = document.getElementById("itemName").value.trim();
+      const category = document.getElementById("itemCategory").value || "Sin categoría";
+      const initialQty = Math.max(0, parseInt(document.getElementById("itemInitial").value, 10) || 0);
+      const unitPrice = Math.max(0, parseFloat(document.getElementById("itemPrice").value) || 0);
+
+      if (!name) return;
+
+      state.items.push({
+        id: "item-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+        name,
+        category,
+        initialQty,
+        soldQty: 0,
+        unitPrice
+      });
+
+      document.getElementById("itemName").value = "";
+      document.getElementById("itemInitial").value = "10";
+      document.getElementById("itemPrice").value = "100";
+      renderAll();
+    });
+
+    document.getElementById("createCategoryBtn").addEventListener("click", () => {
+      const input = document.getElementById("newCategoryInput");
+      const cat = input.value.trim();
+      if (!cat) return;
+      if (cat.toLowerCase() === "sin categoría" || cat.toUpperCase() === "ALL") {
+        alert("Ese nombre está reservado.");
+        return;
+      }
+      if (!state.categories.some(c => c.toLowerCase() === cat.toLowerCase())) {
+        state.categories.push(cat);
+      }
+      input.value = "";
+      renderAll();
+    });
+
+    document.getElementById("categoryFilterBar").addEventListener("click", e => {
+      const delBtn = e.target.closest("[data-del-cat]");
+      if (delBtn) {
+        e.stopPropagation();
+        const catToDelete = delBtn.dataset.delCat;
+        if (!confirm(`¿Eliminar la categoría "${catToDelete}"? Los artículos pasarán a "Sin categoría".`)) return;
+        state.categories = state.categories.filter(c => c !== catToDelete);
+        state.items.forEach(it => {
+          if (it.category === catToDelete) it.category = "Sin categoría";
+        });
+        if (state.selectedCategory === catToDelete) {
+          state.selectedCategory = "ALL";
+        }
+        renderAll();
+        return;
+      }
+
+      const chip = e.target.closest("[data-cat]");
+      if (chip) {
+        state.selectedCategory = chip.dataset.cat;
+        renderAll();
+      }
+    });
+
+    document.getElementById("statusFilterBar").addEventListener("click", e => {
+      const chip = e.target.closest("[data-status]");
+      if (!chip) return;
+      state.selectedStatus = chip.dataset.status;
+      renderAll();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", e => {
+      state.searchQuery = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById("currencyInput").addEventListener("input", e => {
+      state.currency = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      if (!confirm("¿Restaurar los datos iniciales de calcetines, camiseta y gorra del Excel?")) return;
+      state = cloneDefault();
+      renderAll();
+    });
+
+    window.addEventListener("storage", e => {
+      if (e.key === STORAGE_KEY && !firestoreDocRef) {
+        state = loadLocalState();
+        renderAll(false);
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    renderAll(false);
+
+    const existingCloud = loadCloudSettings();
+    if (existingCloud && existingCloud.config && existingCloud.config.projectId) {
+      connectFirestore(existingCloud.config, existingCloud.roomId || "inventario-principal");
+    }
+  </script>
+</body>
+</html>
