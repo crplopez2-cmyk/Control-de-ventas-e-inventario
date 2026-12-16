@@ -563,6 +563,7 @@
           <span class="dot" id="syncDot"></span>
           <span id="syncText">Modo local (sin nube configurada)</span>
         </div>
+        <button type="button" class="btn-sm btn-primary" id="quickAddItemBtn">+ Agregar artículo</button>
         <button type="button" class="btn-sm" id="openCloudModalBtn">Configurar nube (multiusuario)</button>
       </div>
     </div>
@@ -639,7 +640,10 @@
     <section class="card">
       <div class="toolbar">
         <input id="searchInput" class="search-box" type="text" placeholder="Buscar artículo" />
-        <button type="button" class="btn-sm btn-primary" id="exportExcelBtn">Descargar reporte Excel</button>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn-sm btn-primary" id="toolbarAddItemBtn">+ Agregar artículo</button>
+          <button type="button" class="btn-sm btn-primary" id="exportExcelBtn">Descargar reporte Excel</button>
+        </div>
       </div>
       <div class="table-wrap">
         <table>
@@ -1318,6 +1322,20 @@
         alert("No se pudo leer la configuración de Firebase. Revisa el formato JSON.");
       }
     });
+
+    function focusAddItemForm() {
+      const form = document.getElementById("addItemForm");
+      const nameInput = document.getElementById("itemName");
+      if (form) {
+        form.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      if (nameInput) {
+        setTimeout(() => nameInput.focus(), 250);
+      }
+    }
+
+    document.getElementById("quickAddItemBtn").addEventListener("click", focusAddItemForm);
+    document.getElementById("toolbarAddItemBtn").addEventListener("click", focusAddItemForm);
 
     document.getElementById("addItemForm").addEventListener("submit", e => {
       e.preventDefault();
