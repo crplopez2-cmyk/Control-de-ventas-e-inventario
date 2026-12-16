@@ -763,8 +763,16 @@
     const STORAGE_KEY = "control_inventario_ventas_v1";
     const CLOUD_SETTINGS_KEY = "control_inventario_cloud_v1";
 
-    // Puedes pegar aquí tu firebaseConfig para que funcione automáticamente al subir este archivo a un hosting
-    const EMBEDDED_FIREBASE_CONFIG = null;
+    // Configuración de Firebase incrustada para sincronización automática en tiempo real
+    const EMBEDDED_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyD2vaXpAHl73_tL70_mCkZPdWF1KD_ug1o",
+      authDomain: "control-de-ventas-e-inve-46f9a.firebaseapp.com",
+      projectId: "control-de-ventas-e-inve-46f9a",
+      storageBucket: "control-de-ventas-e-inve-46f9a.firebasestorage.app",
+      messagingSenderId: "469002529785",
+      appId: "1:469002529785:web:43df66b0a2e44ea97eeb28",
+      measurementId: "G-GWXLTRY4E1"
+    };
     const EMBEDDED_ROOM_ID = "inventario-principal";
 
     const DEFAULT_STATE = {
