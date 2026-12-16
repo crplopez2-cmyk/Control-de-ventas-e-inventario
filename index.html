@@ -639,7 +639,7 @@
     <section class="card">
       <div class="toolbar">
         <input id="searchInput" class="search-box" type="text" placeholder="Buscar artículo" />
-        <button type="button" id="resetDemoBtn" class="btn-sm">Restaurar datos iniciales</button>
+        <button type="button" class="btn-sm btn-primary" id="exportExcelBtn">Descargar reporte Excel</button>
       </div>
       <div class="table-wrap">
         <table>
@@ -1183,7 +1183,6 @@
             <div><strong>${escapeHtml(sale.itemName)}</strong> &times; ${sale.qty} = <strong>${formatMoney(sale.subtotal)}</strong></div>
             <div class="history-meta">${escapeHtml(sale.timestamp)}</div>
           </div>
-          <button type="button" class="btn-sm" onclick="undoSale('${sale.id}')">Deshacer</button>
         </div>
       `).join("");
     }
@@ -1219,20 +1218,6 @@
         timestamp: new Date().toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short" })
       });
 
-      renderAll();
-    };
-
-    window.undoSale = function(saleId) {
-      const idx = state.salesHistory.findIndex(s => s.id === saleId);
-      if (idx === -1) return;
-
-      const sale = state.salesHistory[idx];
-      const item = state.items.find(i => i.id === sale.itemId);
-      if (item) {
-        item.soldQty = Math.max(0, (Number(item.soldQty) || 0) - (Number(sale.qty) || 0));
-      }
-
-      state.salesHistory.splice(idx, 1);
       renderAll();
     };
 
@@ -1404,6 +1389,124 @@
       renderAll();
     });
 
+    function exportExcelReport() {
+      const cur = escapeHtml(state.currency || "L ");
+      const dateStr = new Date().toISOString().slice(0, 10);
+
+      const invRows = state.items.map((item, idx) => {
+        const stock = getStockRemaining(item);
+        const subtotal = getSubtotalSold(item);
+        const status = getStatus(item);
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${escapeHtml(item.name)}</td>
+            <td>${escapeHtml(item.category || "Sin categoría")}</td>
+            <td>${Number(item.initialQty) || 0}</td>
+            <td>${Number(item.soldQty) || 0}</td>
+            <td>${stock}</td>
+            <td>${Number(item.unitPrice) || 0}</td>
+            <td>${escapeHtml(status)}</td>
+            <td>${subtotal}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const totalInitial = state.items.reduce((acc, it) => acc + (Number(it.initialQty) || 0), 0);
+      const totalSold = state.items.reduce((acc, it) => acc + (Number(it.soldQty) || 0), 0);
+      const totalStock = state.items.reduce((acc, it) => acc + getStockRemaining(it), 0);
+      const totalAmount = state.items.reduce((acc, it) => acc + getSubtotalSold(it), 0);
+
+      const salesRows = state.salesHistory.map((sale, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${escapeHtml(sale.itemName)}</td>
+          <td>${Number(sale.qty) || 0}</td>
+          <td>${Number(sale.unitPrice) || 0}</td>
+          <td>${Number(sale.subtotal) || 0}</td>
+          <td>${escapeHtml(sale.timestamp || "")}</td>
+        </tr>
+      `).join("");
+
+      const excelHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:x="urn:schemas-microsoft-com:office:excel"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8" />
+          <style>
+            table { border-collapse: collapse; font-family: Arial, sans-serif; font-size: 11pt; }
+            th, td { border: 1px solid #cbd5e1; padding: 6px 10px; }
+            th { background-color: #0f6b53; color: #ffffff; font-weight: bold; }
+            .total-row td { background-color: #f1f5f9; font-weight: bold; }
+            h3 { font-family: Arial, sans-serif; color: #0f6b53; }
+          </style>
+        </head>
+        <body>
+          <h3>Reporte de Inventario y Ventas (${dateStr}) - Moneda: ${cur}</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th>Artículo</th>
+                <th>Categoría</th>
+                <th>Cant. inicial</th>
+                <th>Cant. vendida</th>
+                <th>Stock restante</th>
+                <th>Precio unitario</th>
+                <th>Estado</th>
+                <th>Subtotal vendido</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${invRows}
+              <tr class="total-row">
+                <td colspan="3">Totales</td>
+                <td>${totalInitial}</td>
+                <td>${totalSold}</td>
+                <td>${totalStock}</td>
+                <td></td>
+                <td></td>
+                <td>${totalAmount}</td>
+              </tr>
+            </tbody>
+          </table>
+          <br />
+          <h3>Historial de Ventas</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th>Artículo</th>
+                <th>Cantidad</th>
+                <th>Precio unitario</th>
+                <th>Subtotal</th>
+                <th>Fecha / Hora</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${salesRows || '<tr><td colspan="6">Sin ventas registradas</td></tr>'}
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      const blob = new Blob(["\ufeff", excelHtml], {
+        type: "application/vnd.ms-excel;charset=utf-8;"
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `reporte_inventario_ventas_${dateStr}.xls`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("exportExcelBtn").addEventListener("click", exportExcelReport);
+
     document.getElementById("searchInput").addEventListener("input", e => {
       state.searchQuery = e.target.value;
       renderAll();
@@ -1411,12 +1514,6 @@
 
     document.getElementById("currencyInput").addEventListener("input", e => {
       state.currency = e.target.value;
-      renderAll();
-    });
-
-    document.getElementById("resetDemoBtn").addEventListener("click", () => {
-      if (!confirm("¿Restaurar los datos iniciales de calcetines, camiseta y gorra del Excel?")) return;
-      state = cloneDefault();
       renderAll();
     });
 
